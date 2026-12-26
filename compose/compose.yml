@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:${PG_VERSION:-17-alpine}
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: forgejo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - ./pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "forgejo"]
+      interval: 10s
+      retries: 12
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:${FORGE_VERSION:-15.0.15}
+    restart: unless-stopped
+    mem_limit: 2304m
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data:/data
+    environment:
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: db:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__database__PASSWD: ${DB_PASSWORD:?required}
+      FORGEJO__server__DOMAIN: ${DOMAIN:?required}
+      FORGEJO__server__ROOT_URL: https://${DOMAIN}/
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: ${CLOSED:-true}
+      FORGEJO__packages__ENABLED: "true"
+      FORGEJO__actions__ENABLED: ${PRIMARY:-false}
+      FORGEJO__actions__ARTIFACT_RETENTION_DAYS: ${RETENTION:-7}

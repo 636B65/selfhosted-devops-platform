@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+exec 8>/run/platform-backup.lock
+flock -n 8
+set -a
+# shellcheck disable=SC1091
+source /etc/platform-restic
+set +a
+cd /opt/platform
+case "${1:-}" in
+ backup)
+  trap 'docker compose start forgejo' EXIT
+  docker compose stop forgejo
+  docker compose exec -T db pg_dump -U forgejo -Fc forgejo > database.dump
+  docker compose exec -T db pg_restore -l < database.dump >/dev/null
+  restic backup --tag platform --exclude /opt/platform/pg /opt/platform /etc/nginx
+  docker compose start forgejo
+  trap - EXIT
+  restic check --read-data-subset=5%
+  restic forget --tag platform --keep-last "$KEEP" --prune
+  ;;
+ verify)
+  target=$(mktemp -d)
+  echo "$target"
+  restic restore latest --tag platform --verify --target "$target"
+  docker compose exec -T db createdb -U forgejo platform_restore_test
+  trap 'docker compose exec -T db dropdb -U forgejo platform_restore_test' EXIT
+  docker compose exec -T db pg_restore -e -U forgejo -d platform_restore_test < "$target/opt/platform/database.dump"
+  test -d "$target/opt/platform/data"
+  ;;
+ restore)
+  [[ ${2:-} == RESTORE && ! -e data && ! -e pg ]] || exit 2
+  restic restore latest --tag platform --verify --target / --include /opt/platform
+  docker compose up -d --wait db
+  docker compose exec -T db pg_restore -e -U forgejo -d forgejo < database.dump
+  docker compose up -d
+  ;;
+ *) exit 2 ;;
+esac

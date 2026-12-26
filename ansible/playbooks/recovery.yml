@@ -1,0 +1,11 @@
+---
+- name: Run recovery operation
+  hosts: forge
+  become: true
+  tasks:
+    - name: Require explicit restore approval
+      ansible.builtin.assert:
+        that: operation in ['backup', 'verify'] or (operation == 'restore' and approval | default('') == 'RESTORE')
+    - name: Execute recovery
+      ansible.builtin.command: "/usr/local/sbin/recovery {{ operation }} {{ approval | default('') }}"
+      changed_when: operation != 'verify'

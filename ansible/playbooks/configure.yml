@@ -1,0 +1,6 @@
+---
+- name: Prepare guests
+  hosts: all
+  become: true
+  roles:
+    - {role: base, tags: [base, security]}

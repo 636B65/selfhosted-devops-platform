@@ -1,0 +1,16 @@
+---
+- name: Render TLS proxy in memory
+  hosts: localhost
+  gather_facts: false
+  vars:
+    domain: git.example.test
+    cert_file: cert.pem
+    key_file: key.pem
+    proxy: "{{ lookup('template', playbook_dir + '/../../roles/forgejo/templates/nginx.j2') }}"
+  tasks:
+    - name: Check proxy isolation
+      ansible.builtin.assert:
+        that:
+          - "'https' in proxy"
+          - "'127.0.0.1:3000' in proxy"
+          - "'git.example.test' in proxy"

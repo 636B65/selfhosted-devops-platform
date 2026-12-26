@@ -1,0 +1,21 @@
+---
+- name: Install external repository credentials
+  no_log: true
+  ansible.builtin.copy:
+    dest: /etc/platform-restic
+    mode: '0600'
+    content: |
+      RESTIC_REPOSITORY={{ restic_repository | quote }}
+      RESTIC_PASSWORD={{ restic_password | quote }}
+      KEEP={{ backup_keep | default(7) | int }}
+- name: Install recovery tool
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../scripts/recovery"
+    dest: /usr/local/sbin/recovery
+    mode: '0700'
+- name: Schedule backup
+  ansible.builtin.copy:
+    dest: /etc/cron.d/recovery
+    mode: '0644'
+    content: |
+      {{ backup_schedule | default('0 1 * * *') }} root /usr/local/sbin/recovery backup

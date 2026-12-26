@@ -1,0 +1,93 @@
+---
+- name: Validate job count
+  ansible.builtin.assert:
+    that: runner_capacity | default(1) | int in [1, 2]
+- name: Install worker tools
+  ansible.builtin.copy:
+    dest: /usr/local/bin/scan
+    mode: '0755'
+    content: |
+      #!/bin/bash
+      set -eu
+      docker run --rm -v "$PWD:/src:ro" aquasec/trivy:{{ trivy_version | default('0.77.0') }} fs --format cyclonedx /src
+      docker run --rm -v "$PWD:/src:ro" aquasec/trivy:{{ trivy_version | default('0.77.0') }} fs --severity HIGH,CRITICAL --exit-code 1 /src >&2
+- name: Schedule daily cleanup
+  ansible.builtin.copy:
+    dest: /etc/cron.d/build-cleanup
+    mode: '0644'
+    content: |
+      10 4 * * * root docker image prune -af --filter until=168h && docker builder prune -af --keep-storage 3GB
+- name: Configure runner controller
+  when: primary | default(false) | bool
+  block:
+    - name: Write runner configuration
+      ansible.builtin.copy:
+        dest: /opt/platform/config.yml
+        mode: '0600'
+        content: |
+          runner:
+            capacity: {{ runner_capacity | default(1) }}
+            labels: ["{{ 'trusted' if trusted else 'isolated' }}:docker://node:24-bookworm"]
+          cache:
+            enabled: false
+          container:
+            privileged: false
+            docker_host: "-"
+            valid_volumes: []
+            options: "--cpus=1.5 --memory=3g --pids-limit=512 --security-opt=no-new-privileges"
+      notify: Restart controller
+    - name: Register repository worker
+      no_log: true
+      ansible.builtin.command:
+        chdir: /opt/platform
+        creates: /opt/platform/.runner
+        cmd: >-
+          docker run --rm --user 0:0 -v /opt/platform:/data -w /data
+          {{ runner_image | default('code.forgejo.org/forgejo/runner:12.13.3') }}
+          forgejo-runner register --no-interactive --instance https://{{ domain }}
+          --token {{ runner_tokens[inventory_hostname] }} --name {{ inventory_hostname }}
+          --labels {{ 'trusted' if trusted else 'isolated' }}:docker://node:24-bookworm
+    - name: Install controller unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/platform-runner.service
+        mode: '0644'
+        content: |
+          [Unit]
+          After=docker.service
+          Requires=docker.service
+          [Service]
+          ExecStart=/usr/bin/docker run --rm --name controller --user 0:0 -v /var/run/docker.sock:/var/run/docker.sock \
+            -v /opt/platform:/data -w /data \
+            {{ runner_image | default('code.forgejo.org/forgejo/runner:12.13.3') }} \
+            forgejo-runner daemon --config config.yml
+          ExecStop=/usr/bin/docker stop controller
+          Restart=always
+          RestartSec=10
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart controller
+    - name: Start controller
+      ansible.builtin.systemd_service:
+        name: platform-runner
+        daemon_reload: true
+        state: started
+        enabled: true
+- name: Configure explicit Renovate targets
+  when: trusted and primary | default(false) | bool and renovate_targets | default([]) | length > 0
+  no_log: true
+  ansible.builtin.copy:
+    dest: /opt/platform/renovate.env
+    mode: '0600'
+    content: |
+      RENOVATE_PLATFORM=forgejo
+      RENOVATE_ENDPOINT=https://{{ domain }}/api/v1
+      RENOVATE_TOKEN={{ renovate_token }}
+      RENOVATE_REPOSITORIES={{ renovate_targets | join(',') }}
+- name: Control Renovate schedule
+  ansible.builtin.copy:
+    dest: /etc/cron.d/renovate
+    mode: '0644'
+    content: |
+      {% if trusted and primary | default(false) | bool and renovate_targets | default([]) | length > 0 %}
+      0 5 * * 1 root docker run --rm --memory=2g --cpus=1 --env-file /opt/platform/renovate.env renovate/renovate:{{ renovate_version | default('43') }}
+      {% endif %}

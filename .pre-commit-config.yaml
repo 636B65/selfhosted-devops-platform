@@ -1,0 +1,8 @@
+repos:
+  - repo: local
+    hooks:
+      - id: validate
+        name: Validate platform
+        entry: make validate
+        language: system
+        pass_filenames: false

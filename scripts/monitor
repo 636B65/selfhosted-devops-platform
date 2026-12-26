@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+usage=$(df -P / | awk 'END {print $5+0}')
+level=info
+for threshold in 70 85 95; do
+  if (( usage >= threshold )); then level=alert; logger -p daemon.alert "Disk crossed $threshold% ($usage%)"; fi
+done
+logger -p "daemon.$level" "disk=$usage load=$(cat /proc/loadavg) memory=$(free -m | grep Mem) thermal_mC=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null || echo unavailable)"

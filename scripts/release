@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+version=$(awk '/^## / {print $2; exit}' CHANGELOG.md)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+tag=v$version
+if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+mkdir -p dist
+git archive --prefix=platform/ --format=tar.gz HEAD >dist/platform.tar.gz
+trivy fs --format cyclonedx --output dist/sbom.json .
+(cd dist && sha256sum platform.tar.gz sbom.json >SHA256SUMS)
+gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "$tag" --notes-file CHANGELOG.md --draft
+gh release edit "$tag" --draft=false

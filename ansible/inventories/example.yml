@@ -1,0 +1,10 @@
+---
+all:
+  children:
+    forge:
+      hosts:
+        devops:
+    runners:
+      hosts:
+        runner:
+          trusted: false

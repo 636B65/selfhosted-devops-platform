@@ -1,0 +1,46 @@
+name: Platform
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.13
+          tofu_wrapper: false
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.66.0
+      - uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.77.0
+      - run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install ansible-core ansible-lint molecule yamllint shellcheck-py
+          make init test
+          make ENV=production init validate
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: platform-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.77.0
+      - run: |
+          if ! git diff --quiet HEAD^ HEAD -- CHANGELOG.md; then scripts/release; fi
+        env:
+          GH_TOKEN: ${{ github.token }}

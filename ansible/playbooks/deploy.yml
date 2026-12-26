@@ -1,0 +1,12 @@
+---
+- name: Deploy Git service
+  hosts: forge
+  become: true
+  roles:
+    - {role: forgejo, tags: [forgejo]}
+    - {role: backup, tags: [backup]}
+- name: Deploy workers
+  hosts: runners
+  become: true
+  roles:
+    - {role: runner, tags: [runner]}

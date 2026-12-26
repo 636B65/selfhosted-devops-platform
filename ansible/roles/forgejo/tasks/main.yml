@@ -1,0 +1,49 @@
+---
+- name: Install proxy
+  ansible.builtin.apt:
+    name: [nginx, certbot]
+- name: Install Compose manifest
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../compose/compose.yml"
+    dest: /opt/platform/compose.yml
+    mode: '0600'
+- name: Install secrets
+  no_log: true
+  ansible.builtin.copy:
+    dest: /opt/platform/.env
+    mode: '0600'
+    content: |
+      DOMAIN={{ domain }}
+      DB_PASSWORD={{ db_password }}
+      PRIMARY={{ primary | default(false) | lower }}
+      CLOSED={{ closed | default(true) | lower }}
+      RETENTION={{ retention | default(7) }}
+      FORGE_VERSION={{ forge_version | default('15.0.15') }}
+      PG_VERSION={{ pg_version | default('17-alpine') }}
+- name: Install TLS files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/nginx/{{ item | basename }}"
+    mode: '0600'
+  loop: ["{{ cert_file }}", "{{ key_file }}"]
+  notify: Reload nginx
+- name: Configure HTTPS
+  ansible.builtin.template:
+    src: nginx.j2
+    dest: /etc/nginx/sites-available/default
+    mode: '0644'
+  notify: Reload nginx
+- name: Start stack
+  ansible.builtin.command: docker compose up -d --wait
+  args: {chdir: /opt/platform}
+  register: forgejo_up
+  changed_when: "'Started' in forgejo_up.stderr"
+- name: Activate configuration
+  ansible.builtin.meta: flush_handlers
+- name: Check HTTPS
+  ansible.builtin.uri:
+    url: "https://{{ domain }}/api/healthz"
+  register: forgejo_health
+  until: forgejo_health.status == 200
+  retries: 24
+  delay: 5

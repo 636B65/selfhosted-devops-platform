@@ -1,0 +1,13 @@
+name: Primary platform
+on: [push, pull_request]
+jobs:
+  smoke:
+    if: vars.PLATFORM_PRIMARY == 'true'
+    runs-on: isolated
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          bash -n scripts/recovery
+          node -e "require('./renovate.json')"

@@ -1,0 +1,6 @@
+---
+- name: Restart controller
+  ansible.builtin.systemd_service:
+    name: platform-runner
+    daemon_reload: true
+    state: restarted

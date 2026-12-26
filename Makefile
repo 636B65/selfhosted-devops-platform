@@ -26,5 +26,6 @@ backup restore verify:
 test: validate
 	$(TF) test
 	python3 -m unittest discover tests
+	python3 -c "from scripts.catalog import declared; assert len(list(declared())) >= 7"
 	cd ansible && molecule test
 	npx --yes markdownlint-cli@0.45.0 '*.md' 'docs/*.md'

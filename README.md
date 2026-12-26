@@ -57,6 +57,6 @@ Role tags include base, security, forgejo, runner and backup. For example, run `
 
 ## Distribution
 
-The main branch workflow tests a changelog change before publishing a versioned preview, checksums, source archive, source SBOM and a scratch OCI package containing these files. The package is for extraction, with no executable entrypoint. Inspect the Actions run for actual publication status.
+The main branch workflow tests a changelog change before publishing a versioned preview, checksums, source archive, source SBOM and a scratch OCI package containing these files. The SBOM includes declared default tags and provider versions. It does not enumerate packages inside images. The package is for extraction, with no executable entrypoint. Inspect the Actions run for actual publication status.
 
 MIT covers original automation. Third-party components retain their own licenses. See [versions](docs/versions.md).

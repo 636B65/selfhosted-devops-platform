@@ -47,6 +47,9 @@
           forgejo-runner register --no-interactive --instance https://{{ domain }}
           --token {{ runner_tokens[inventory_hostname] }} --name {{ inventory_hostname }}
           --labels {{ 'trusted' if trusted else 'isolated' }}:docker://node:24-bookworm
+    - name: Check worker storage
+      ansible.builtin.assert:
+        that: ansible_facts.mounts | selectattr("mount", "equalto", "/") | map(attribute="size_available") | first > 10737418240
     - name: Install controller unit
       ansible.builtin.copy:
         dest: /etc/systemd/system/platform-runner.service
@@ -91,3 +94,13 @@
       {% if trusted and primary | default(false) | bool and renovate_targets | default([]) | length > 0 %}
       0 5 * * 1 root docker run --rm --memory=2g --cpus=1 --env-file /opt/platform/renovate.env renovate/renovate:{{ renovate_version | default('43') }}
       {% endif %}
+- name: Inspect controller installation
+  ansible.builtin.stat:
+    path: /etc/systemd/system/platform-runner.service
+  register: runner_unit
+- name: Disable controller on return to mirror mode
+  ansible.builtin.systemd_service:
+    name: platform-runner
+    enabled: false
+    state: stopped
+  when: runner_unit.stat.exists and not primary | default(false) | bool

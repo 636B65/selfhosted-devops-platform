@@ -1,0 +1,15 @@
+---
+domain: git.example.org
+cert_file: /secure/fullchain.pem
+key_file: /secure/privkey.pem
+primary: false
+closed: true
+owner: automation
+repositories:
+  - name: selfhosted-devops-platform
+    github: example-owner/selfhosted-devops-platform
+  - name: internal
+    private: true
+restic_repository: sftp:archive:/backups/forgejo
+# Add db_password, restic_password and forge_token in Vault.
+# For primary mode also supply runner_tokens keyed by inventory name.

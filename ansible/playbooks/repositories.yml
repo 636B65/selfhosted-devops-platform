@@ -1,0 +1,16 @@
+---
+- name: Manage Forgejo repositories
+  hosts: forge
+  gather_facts: false
+  module_defaults:
+    ansible.builtin.uri:
+      headers:
+        Authorization: "token {{ forge_token }}"
+      body_format: json
+      follow_redirects: none
+  tasks:
+    - name: Configure repositories
+      ansible.builtin.include_tasks: ../tasks/repository.yml
+      loop: "{{ repositories }}"
+      loop_control:
+        loop_var: repo

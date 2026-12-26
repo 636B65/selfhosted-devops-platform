@@ -16,3 +16,5 @@ backend.hcl
 override.tf
 dist/
 .venv/
+backend.tf
+ansible/inventories/*.json

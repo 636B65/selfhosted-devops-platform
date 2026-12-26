@@ -1,0 +1,14 @@
+key_provider "pbkdf2" "platform" {
+  passphrase = "REPLACE_WITH_A_RANDOM_SECRET_OUTSIDE_THE_REPOSITORY"
+}
+method "aes_gcm" "platform" {
+  keys = key_provider.pbkdf2.platform
+}
+state {
+  method = method.aes_gcm.platform
+  enforced = true
+}
+plan {
+  method = method.aes_gcm.platform
+  enforced = true
+}

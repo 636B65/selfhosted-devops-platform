@@ -1,0 +1,10 @@
+endpoint = "https://pve.example.org:8006/"
+node = "pve"
+admin = "192.0.2.8/32"
+management = ["198.51.100.0/24", "::/0"]
+public_key = "REPLACE_WITH_PUBLIC_KEY"
+backup_storage = "external-pbs"
+machines = {
+  devops = {id=100,cpu=2,limit=2,ram=4096,disk=80,vlan=420,address="198.51.100.5/24",gateway="198.51.100.1"}
+  runner = {id=101,cpu=4,limit=3,ram=8192,disk=100,vlan=430}
+}

@@ -1,0 +1,56 @@
+---
+- name: Read repository
+  ansible.builtin.uri:
+    url: "https://{{ domain }}/api/v1/repos/{{ owner }}/{{ repo.name }}"
+    status_code: [200, 404]
+  register: current_repo
+  no_log: true
+- name: Create GitHub pull mirror
+  when: current_repo.status == 404 and repo.github is defined and not primary | default(false) | bool
+  no_log: true
+  ansible.builtin.uri:
+    url: "https://{{ domain }}/api/v1/repos/migrate"
+    method: POST
+    status_code: [201, 202]
+    body:
+      clone_addr: "https://github.com/{{ repo.github }}.git"
+      auth_token: "{{ github_read_token | default('') }}"
+      repo_owner: "{{ owner }}"
+      repo_name: "{{ repo.name }}"
+      private: "{{ repo.private | default(true) }}"
+      mirror: true
+      service: git
+  changed_when: true
+- name: Create native repository
+  when: current_repo.status == 404 and repo.github is undefined
+  no_log: true
+  ansible.builtin.uri:
+    url: "https://{{ domain }}/api/v1/user/repos"
+    method: POST
+    status_code: 201
+    body:
+      name: "{{ repo.name }}"
+      private: "{{ repo.private | default(true) }}"
+      auto_init: true
+      default_branch: main
+  changed_when: true
+- name: Protect native main branch
+  when: repo.github is undefined
+  no_log: true
+  block:
+    - name: Read branch policy
+      ansible.builtin.uri:
+        url: "https://{{ domain }}/api/v1/repos/{{ owner }}/{{ repo.name }}/branch_protections/main"
+        status_code: [200, 404]
+      register: policy
+    - name: Require reviewed changes
+      when: policy.status == 404
+      ansible.builtin.uri:
+        url: "https://{{ domain }}/api/v1/repos/{{ owner }}/{{ repo.name }}/branch_protections"
+        method: POST
+        status_code: 201
+        body:
+          branch_name: main
+          enable_push: false
+          required_approvals: 1
+      changed_when: true

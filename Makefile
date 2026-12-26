@@ -1,7 +1,7 @@
 ENV ?= lab
 ROOT = infrastructure/environments/$(ENV)
 TF = tofu -chdir=$(ROOT)
-AP = cd ansible && ansible-playbook -e @inventories/vault.yml
+AP = cd ansible && ansible-playbook -i inventories/$(ENV).json -e @inventories/vault-$(ENV).yml
 .PHONY: init validate plan apply configure deploy test backup restore verify upgrade
 init:
 	$(TF) init
@@ -18,8 +18,8 @@ plan:
 	$(TF) plan
 apply:
 	$(TF) apply
-	umask 077 && $(TF) output -json inventory > ansible/inventories/hosts.json
-configure deploy upgrade:
+	umask 077 && $(TF) output -json inventory > ansible/inventories/$(ENV).json
+configure deploy upgrade repositories:
 	$(AP) playbooks/$@.yml
 backup restore verify:
 	$(AP) playbooks/recovery.yml -e operation=$@ -e approval=$(APPROVE)

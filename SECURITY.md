@@ -1,0 +1,7 @@
+# Trust boundaries
+
+Assume a contributor can execute arbitrary code in a job. Keep public forks off persistent workers. A container escape or controller compromise can own the worker VM. The controller alone mounts the root-equivalent Docker socket. Jobs use docker_host "-" with no allowed host volumes and no privileged mode. Verify these restrictions with a disposable job before admitting contributors. Never share a VM, registration, cache or secrets between trust levels. Labels alone do not authorize workloads. Register trusted workers only at protected repositories and review workflow changes. Rebuild compromised workers and rotate tokens.
+
+Require separate VLANs and upstream default-deny routing before boot. Permit worker egress to DNS, approved package endpoints and Forgejo HTTPS. Deny management, metadata, backup and other internal destinations including IPv6. Enable the Proxmox datacenter and node firewalls beforehand. VM rules arrive after creation and cannot secure first boot alone. Keep 8006 private. The admin SSH source must be reachable outside the blocked prefixes. PostgreSQL has no published port.
+
+Treat the controller, GitHub release job, Forgejo administrators and backup operators as privileged. Encrypt state, Vault and offline recovery material separately. Never forward an SSH agent to workers. The Restic client can delete history during pruning. Maintain independently protected immutable copies and isolate PBS credentials. Report vulnerabilities privately to the repository owner without including secrets.

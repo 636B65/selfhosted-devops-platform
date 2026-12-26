@@ -51,3 +51,17 @@
     mode: '0644'
     content: |
       */5 * * * * root /usr/local/bin/platform-monitor
+- name: Select optional guest power profile
+  when: low_power | default(false) | bool
+  block:
+    - name: Install tuned
+      ansible.builtin.apt:
+        name: tuned
+    - name: Read current profile
+      ansible.builtin.command: tuned-adm active
+      register: base_profile
+      changed_when: false
+    - name: Enable power saving
+      ansible.builtin.command: tuned-adm profile powersave
+      when: "'powersave' not in base_profile.stdout"
+      changed_when: true

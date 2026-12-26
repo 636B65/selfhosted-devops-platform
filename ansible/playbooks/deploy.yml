@@ -5,6 +5,11 @@
   roles:
     - {role: forgejo, tags: [forgejo]}
     - {role: backup, tags: [backup]}
+- name: Deploy web frontend
+  hosts: proxies
+  become: true
+  roles:
+    - {role: proxy, tags: [proxy, forgejo]}
 - name: Deploy workers
   hosts: runners
   become: true

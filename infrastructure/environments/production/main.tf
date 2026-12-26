@@ -33,10 +33,19 @@ variable "budget" {
   default = { ram = 12288, disk = 180 }
 }
 variable "machines" {
-  type = map(object({ id = number, cpu = number, limit = number, ram = number, disk = number, address = optional(string, "dhcp"), gateway = optional(string), vlan = optional(number), trusted = optional(bool, false) }))
+  type = map(object({ id = number, cpu = number, limit = number, ram = number, disk = number, address = optional(string, "dhcp"), gateway = optional(string), bridge = optional(string), vlan = optional(number), trusted = optional(bool, false) }))
   default = {
     devops = { id = 100, cpu = 2, limit = 2, ram = 4096, disk = 80 }
     runner = { id = 101, cpu = 4, limit = 3, ram = 8192, disk = 100 }
+  }
+}
+locals {
+  split_web = contains(keys(var.machines), "frontend")
+  web       = local.split_web ? "frontend" : "devops"
+  groups = {
+    forge   = ["devops"]
+    proxies = [local.web]
+    runners = [for name in keys(var.machines) : name if !contains(["devops", "frontend"], name)]
   }
 }
 provider "proxmox" {
@@ -45,6 +54,13 @@ provider "proxmox" {
 }
 resource "terraform_data" "guard" {
   lifecycle {
+    precondition {
+      condition = !local.split_web || try(
+        can(cidrnetmask(var.machines.frontend.address)) &&
+        can(cidrnetmask(var.machines.devops.address)) &&
+      split("/", var.machines.frontend.address)[0] != split("/", var.machines.devops.address)[0], false)
+      error_message = "Separate frontend and devops guests require distinct static IPv4 CIDRs."
+    }
     precondition {
       condition     = contains(keys(var.machines), "devops") && length(var.management) > 0 && length(distinct([for m in var.machines : m.id])) == length(var.machines) && sum([for m in var.machines : m.ram]) <= var.budget.ram && sum([for m in var.machines : m.disk]) <= var.budget.disk
       error_message = "Check management exclusions, VM IDs and available capacity."
@@ -65,7 +81,7 @@ module "vm" {
   name     = each.key
   spec     = each.value
   store    = var.store
-  bridge   = var.bridge
+  bridge   = coalesce(each.value.bridge, var.bridge)
   key      = var.public_key
   image    = module.boot.image
   vendor   = module.boot.vendor
@@ -74,7 +90,9 @@ module "network" {
   source   = "../../modules/networking"
   for_each = module.vm
   id       = each.value.id
-  web      = each.key == "devops"
+  web      = each.key == local.web
+  backend  = local.split_web && each.key == "devops"
+  proxy_ip = module.vm[local.web].ip
   admin    = var.admin
   blocked  = var.management
   node     = var.node
@@ -87,5 +105,21 @@ module "backup" {
   keep     = var.keep
 }
 output "inventory" {
-  value = { all = { vars = { ansible_user = "ubuntu" }, children = { for group in ["forge", "runners"] : group => { hosts = { for k, m in module.vm : k => { ansible_host = m.ip, trusted = var.machines[k].trusted } if(k == "devops") == (group == "forge") } } } } }
+  value = {
+    all = {
+      vars = {
+        ansible_user  = "ubuntu"
+        split_web     = local.split_web
+        forge_address = module.vm["devops"].ip
+      }
+      children = {
+        for group, names in local.groups : group => {
+          hosts = { for name in names : name => {
+            ansible_host = module.vm[name].ip
+            trusted      = var.machines[name].trusted
+          } }
+        }
+      }
+    }
+  }
 }

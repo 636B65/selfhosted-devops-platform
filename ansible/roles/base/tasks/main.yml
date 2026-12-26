@@ -3,7 +3,11 @@
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: 3600
-    name: [cron, docker.io, docker-compose-v2, unattended-upgrades, qemu-guest-agent, restic, curl]
+    name: [cron, unattended-upgrades, qemu-guest-agent, curl]
+- name: Install container tools on application and worker guests
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2, restic]
+  when: "inventory_hostname in groups['forge'] or inventory_hostname in groups.get('runners', [])"
 - name: Require keys
   ansible.builtin.copy:
     dest: /etc/ssh/sshd_config.d/00-platform.conf
@@ -23,12 +27,14 @@
       APT::Periodic::Update-Package-Lists "1";
       APT::Periodic::Unattended-Upgrade "1";
 - name: Create directories
+  when: "inventory_hostname in groups['forge'] or inventory_hostname in groups.get('runners', [])"
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     mode: '0700'
   loop: [/opt/platform, /etc/docker]
 - name: Limit container logs
+  when: "inventory_hostname in groups['forge'] or inventory_hostname in groups.get('runners', [])"
   ansible.builtin.copy:
     dest: /etc/docker/daemon.json
     content: '{"log-driver":"local","log-opts":{"max-size":"10m","max-file":"3"}}'
@@ -40,6 +46,7 @@
     enabled: true
     state: started
   loop: [docker, fstrim.timer, qemu-guest-agent]
+  when: "item != 'docker' or inventory_hostname in groups['forge'] or inventory_hostname in groups.get('runners', [])"
 - name: Install monitoring
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../../scripts/monitor"

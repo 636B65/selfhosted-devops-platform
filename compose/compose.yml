@@ -20,7 +20,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:3000:3000"
+      - "${FORGE_BIND:-127.0.0.1}:3000:3000"
     volumes:
       - ./data:/data
     environment:
@@ -29,6 +29,9 @@ services:
       FORGEJO__database__NAME: forgejo
       FORGEJO__database__USER: forgejo
       FORGEJO__database__PASSWD: ${DB_PASSWORD:?required}
+      FORGEJO__server__PROTOCOL: ${FORGE_PROTOCOL:-http}
+      FORGEJO__server__CERT_FILE: /data/backend/cert.pem
+      FORGEJO__server__KEY_FILE: /data/backend/key.pem
       FORGEJO__server__DOMAIN: ${DOMAIN:?required}
       FORGEJO__server__ROOT_URL: https://${DOMAIN}/
       FORGEJO__server__DISABLE_SSH: "true"

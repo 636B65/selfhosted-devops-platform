@@ -11,6 +11,15 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_request_buffering off;
         proxy_read_timeout 600;
+{% if split_web | default(false) %}
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/nginx/backend-ca.pem;
+        proxy_ssl_server_name on;
+        proxy_ssl_name {{ backend_name }};
+        proxy_pass https://{{ forge_address }}:3000;
+{% else %}
         proxy_pass http://127.0.0.1:3000;
+{% endif %}
     }
 }

@@ -1,0 +1,33 @@
+---
+- name: Install proxy
+  ansible.builtin.apt:
+    name: [nginx, certbot]
+- name: Trust backend certificate authority
+  ansible.builtin.copy:
+    src: "{{ backend_ca_file }}"
+    dest: /etc/nginx/backend-ca.pem
+    mode: '0644'
+  when: split_web | default(false)
+  notify: Reload nginx
+- name: Install TLS files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/nginx/{{ item | basename }}"
+    mode: '0600'
+  loop: ["{{ cert_file }}", "{{ key_file }}"]
+  notify: Reload nginx
+- name: Configure HTTPS
+  ansible.builtin.template:
+    src: nginx.j2
+    dest: /etc/nginx/sites-available/default
+    mode: '0644'
+  notify: Reload nginx
+- name: Activate configuration
+  ansible.builtin.meta: flush_handlers
+- name: Check HTTPS
+  ansible.builtin.uri:
+    url: "https://{{ domain }}/api/healthz"
+  register: proxy_health
+  until: proxy_health.status == 200
+  retries: 24
+  delay: 5

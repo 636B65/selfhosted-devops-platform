@@ -1,5 +1,7 @@
 # selfhosted-devops-platform
 
+Choose [where Nginx, Forgejo and workers run](docs/networks.md) and see the [network diagram](ARCHITECTURE.md#optional-network-separation).
+
 Sandbox preview for a small virtualized host. GitHub owns changes and releases. Forgejo starts as an HTTPS pull mirror with Actions disabled. No physical deployment has been tested.
 
 Read [architecture](ARCHITECTURE.md), [trust boundaries](SECURITY.md) and [operations](docs/operations.md) before provisioning.

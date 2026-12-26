@@ -1,6 +1,9 @@
 ---
 all:
   children:
+    proxies:
+      hosts:
+        devops:
     forge:
       hosts:
         devops:

@@ -1,6 +1,8 @@
 variable "node" {}
 variable "id" {}
 variable "web" {}
+variable "backend" {}
+variable "proxy_ip" {}
 variable "admin" {}
 variable "blocked" {}
 resource "proxmox_virtual_environment_firewall_options" "vm" {
@@ -27,6 +29,16 @@ resource "proxmox_virtual_environment_firewall_rules" "vm" {
       action = "ACCEPT"
       proto  = "tcp"
       dport  = "443"
+    }
+  }
+  dynamic "rule" {
+    for_each = var.backend ? [1] : []
+    content {
+      type   = "in"
+      action = "ACCEPT"
+      source = var.proxy_ip
+      proto  = "tcp"
+      dport  = "3000"
     }
   }
   dynamic "rule" {

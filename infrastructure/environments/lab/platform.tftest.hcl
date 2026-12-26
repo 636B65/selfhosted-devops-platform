@@ -23,3 +23,36 @@ run "overflow" {
   variables { budget = { ram = 4096, disk = 90 } }
   expect_failures = [terraform_data.guard]
 }
+run "separate_frontend" {
+  command = plan
+  variables {
+    machines = {
+      frontend = {
+        id     = 102, cpu = 1, limit = 1, ram = 1024, disk = 12
+        bridge = "vmbr0", vlan = 410, address = "192.0.2.5/24", gateway = "192.0.2.1"
+      }
+      devops = {
+        id     = 100, cpu = 2, limit = 2, ram = 4096, disk = 80
+        bridge = "vmbr0", vlan = 420, address = "198.51.100.5/24", gateway = "198.51.100.1"
+      }
+      runner = {
+        id     = 101, cpu = 4, limit = 3, ram = 7168, disk = 88
+        bridge = "vmbr0", vlan = 430, address = "203.0.113.5/24", gateway = "203.0.113.1"
+      }
+    }
+  }
+  assert {
+    condition     = output.inventory.all.vars.split_web && output.inventory.all.vars.forge_address == "198.51.100.5" && keys(output.inventory.all.children.proxies.hosts) == ["frontend"] && keys(output.inventory.all.children.runners.hosts) == ["runner"]
+    error_message = "The proxy must never be treated as a worker."
+  }
+}
+run "reject_dynamic_backend" {
+  command = plan
+  variables {
+    machines = {
+      frontend = { id = 102, cpu = 1, limit = 1, ram = 1024, disk = 12 }
+      devops   = { id = 100, cpu = 2, limit = 2, ram = 4096, disk = 80 }
+    }
+  }
+  expect_failures = [terraform_data.guard]
+}

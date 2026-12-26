@@ -6,7 +6,7 @@
     domain: git.example.test
     cert_file: cert.pem
     key_file: key.pem
-    proxy: "{{ lookup('template', playbook_dir + '/../../roles/forgejo/templates/nginx.j2') }}"
+    proxy: "{{ lookup('template', playbook_dir + '/../../roles/proxy/templates/nginx.j2') }}"
   tasks:
     - name: Check proxy isolation
       ansible.builtin.assert:
@@ -14,3 +14,14 @@
           - "'https' in proxy"
           - "'127.0.0.1:3000' in proxy"
           - "'git.example.test' in proxy"
+    - name: Check split frontend
+      vars:
+        split_web: true
+        forge_address: 198.51.100.5
+        backend_name: backend.example.test
+      ansible.builtin.assert:
+        that:
+          - "'proxy_ssl_verify on' in proxy"
+          - "'proxy_ssl_name backend.example.test' in proxy"
+          - "'https://198.51.100.5:3000' in proxy"
+          - "'127.0.0.1' not in proxy"

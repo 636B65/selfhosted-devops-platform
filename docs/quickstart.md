@@ -23,8 +23,8 @@ Use Bash, Git, Make, OpenSSH, OpenSSL, Python 3.12 with venv and [OpenTofu](http
 
 ```bash
 umask 077
-git clone -b feature/platform https://github.com/636B65/devopslab.git
-cd devopslab
+git clone -b feature/platform https://github.com/636B65/selfhosted-devops-platform.git
+cd selfhosted-devops-platform
 python3 -m venv .venv
 source .venv/bin/activate
 pip install ansible-core
@@ -106,8 +106,8 @@ primary: false
 closed: true
 owner: automation
 repositories:
-  - name: devopslab
-    github: 636B65/devopslab
+  - name: selfhosted-devops-platform
+    github: 636B65/selfhosted-devops-platform
     private: true
 ```
 
@@ -146,7 +146,7 @@ ansible-vault edit ansible/inventories/vault-lab.yml
 make repositories
 ```
 
-Check automation/devopslab in Forgejo. Confirm it is private and its latest commit matches GitHub after synchronization. Keep primary false to prevent duplicate jobs.
+Check automation/selfhosted-devops-platform in Forgejo. Confirm it is private and its latest commit matches GitHub after synchronization. Keep primary false to prevent duplicate jobs.
 
 ## 9. Enable backups before adding real data
 

@@ -6,7 +6,7 @@ machines = {
   }
   devops = {
     id = 100, cpu = 2, limit = 2, ram = 4096, disk = 80
-    bridge = "vmbr0", vlan = 420, address = "198.51.100.5/24", gateway = "198.51.100.1"
+    bridge = "vmbr0", vlan = 420, address = "198.51.100.5/25", gateway = "198.51.100.1"
   }
   runner = {
     id = 101, cpu = 4, limit = 3, ram = 7168, disk = 88

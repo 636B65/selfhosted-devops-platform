@@ -1,7 +1,7 @@
 endpoint       = "https://pve.example.org:8006/"
 node           = "example-node"
 admin          = "192.0.2.8/32"
-management     = ["198.51.100.0/24", "::/0"]
+management     = ["198.51.100.128/25", "::/0"]
 public_key     = "REPLACE_WITH_PUBLIC_KEY"
 backup_storage = "external-pbs"
 bridge         = "vmbr0"

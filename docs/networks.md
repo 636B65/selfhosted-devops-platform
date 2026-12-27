@@ -17,7 +17,7 @@ The provider opens 443 on the web guest for all routed sources. Limit clients up
 
 ## Two-network lab
 
-All subnet, VLAN and guest identifiers here are fictional. Replace them before provisioning. The settings example puts Nginx and Forgejo together on untagged DHCP (192.0.2.0/24) and the worker on VLAN 410 (203.0.113.0/24). Reserve the service lease for DNS. Confirm the worker address and gateway with the router. Replace the sample endpoint, admin source, management exclusions, public key and backup store. Confirm both IDs are free and allow 8 GiB of guest RAM and 80 GiB of disk plus host overhead.
+All subnet, VLAN and guest identifiers here are fictional. Put real values only in the ignored `terraform.tfvars` file. Keep the mirror owner and credentials in the encrypted Ansible inventory. The settings example puts Nginx and Forgejo together on untagged DHCP (192.0.2.0/24) and the worker on VLAN 410 (203.0.113.0/24). Reserve the service lease for DNS. Confirm the worker address and gateway with the router. Replace the sample endpoint, admin source, management exclusions, public key and backup store. Confirm both IDs are free and allow 8 GiB of guest RAM and 80 GiB of disk plus host overhead.
 
 Check the native VLAN and DHCP scope before boot. Keep management separate from both guest networks. The optional expected_cidr filters guest agent addresses when generating inventory. A missing or ambiguous match stops output and may occur after guest creation. Check the lease and interface list before retrying.
 

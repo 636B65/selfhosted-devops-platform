@@ -13,7 +13,7 @@ variables {
   endpoint       = "https://pve.invalid:8006/"
   node           = "pve"
   admin          = "192.0.2.1"
-  management     = ["198.51.100.0/24", "::/0"]
+  management     = ["198.51.100.128/25", "::/0"]
   public_key     = "ssh-ed25519 mock"
   backup_storage = "pbs"
 }
@@ -39,7 +39,7 @@ run "separate_frontend" {
       }
       devops = {
         id     = 100, cpu = 2, limit = 2, ram = 4096, disk = 80
-        bridge = "vmbr0", vlan = 420, address = "198.51.100.5/24", gateway = "198.51.100.1"
+        bridge = "vmbr0", vlan = 420, address = "198.51.100.5/25", gateway = "198.51.100.1"
       }
       runner = {
         id     = 101, cpu = 4, limit = 3, ram = 7168, disk = 88

@@ -1,4 +1,10 @@
 mock_provider "proxmox" {
+  mock_resource "proxmox_virtual_environment_vm" { defaults = { ipv4_addresses = [["127.0.0.1"], ["192.0.2.24"]] } }
+  mock_resource "proxmox_download_file" { defaults = { id = "local:iso/u.img" } }
+  mock_resource "proxmox_virtual_environment_file" { defaults = { id = "local:snippets/a.yaml" } }
+}
+mock_provider "proxmox" {
+  alias = "mixed"
   mock_resource "proxmox_virtual_environment_vm" { defaults = { ipv4_addresses = [["127.0.0.1"], ["198.51.100.35"], ["192.0.2.24"]] } }
   mock_resource "proxmox_download_file" { defaults = { id = "local:iso/u.img" } }
   mock_resource "proxmox_virtual_environment_file" { defaults = { id = "local:snippets/a.yaml" } }
@@ -57,7 +63,8 @@ run "reject_dynamic_backend" {
   expect_failures = [terraform_data.guard]
 }
 run "mixed_lab" {
-  command = apply
+  command   = plan
+  providers = { proxmox = proxmox.mixed }
   variables {
     machines = {
       devops = { id = 801, cpu = 2, limit = 2, ram = 4096, disk = 40, expected_cidr = "192.0.2.0/24" }

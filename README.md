@@ -1,5 +1,7 @@
 # selfhosted-devops-platform
 
+[Quickstart for a two-VM lab](docs/quickstart.md) covers provisioning, first login, mirroring and backups.
+
 Choose [where Nginx, Forgejo and workers run](docs/networks.md) and see the [network diagram](ARCHITECTURE.md#optional-network-separation).
 
 Sandbox preview for a small virtualized host. GitHub owns changes and releases. Forgejo starts as an HTTPS pull mirror with Actions disabled. No physical deployment has been tested.

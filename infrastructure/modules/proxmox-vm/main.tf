@@ -50,4 +50,21 @@ resource "proxmox_virtual_environment_vm" "guest" {
   }
 }
 output "id" { value = proxmox_virtual_environment_vm.guest.vm_id }
-output "ip" { value = var.spec.address == "dhcp" ? proxmox_virtual_environment_vm.guest.ipv4_addresses[1][0] : split("/", var.spec.address)[0] }
+locals {
+  # Guest agent ordering can change after Docker or VPN interfaces appear.
+  addresses = var.spec.address == "dhcp" ? flatten(proxmox_virtual_environment_vm.guest.ipv4_addresses) : [split("/", var.spec.address)[0]]
+  candidates = distinct([for ip in local.addresses : ip
+    if !startswith(ip, "127.") && !startswith(ip, "169.254.") && (
+      var.spec.expected_cidr == null ? true : try(
+        cidrhost("${ip}/${split("/", var.spec.expected_cidr)[1]}", 0) == cidrhost(var.spec.expected_cidr, 0), false
+      )
+    )
+  ])
+}
+output "ip" {
+  value = try(local.candidates[0], null)
+  precondition {
+    condition     = length(local.candidates) == 1
+    error_message = "Expected one usable IPv4 address for ${var.name}. Check the guest agent, VLAN, lease and expected_cidr."
+  }
+}

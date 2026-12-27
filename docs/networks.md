@@ -15,6 +15,12 @@ Use the machines map in the selected environment's terraform.tfvars. Start with 
 
 The provider opens 443 on the web guest for all routed sources. Limit clients upstream. Require default-deny inter-VLAN routing, source anti-spoofing and no source NAT between web and Git. Allow only necessary DNS, time and update traffic plus GitHub pulls. Block worker access to management, database and backend. Keep the public Forgejo domain pointed at the frontend, including from the Git guest for API calls.
 
+## Two-network lab
+
+All subnet, VLAN and guest identifiers here are fictional. Replace them before provisioning. The settings example puts Nginx and Forgejo together on untagged DHCP (192.0.2.0/24) and the worker on VLAN 410 (203.0.113.0/24). Reserve the service lease for DNS. Confirm the worker address and gateway with the router. Replace the sample endpoint, admin source, management exclusions, public key and backup store. Confirm both IDs are free and allow 8 GiB of guest RAM and 80 GiB of disk plus host overhead.
+
+Check the native VLAN and DHCP scope before boot. Keep management separate from both guest networks. The optional expected_cidr filters guest agent addresses when generating inventory. A missing or ambiguous match stops output and may occur after guest creation. Check the lease and interface list before retrying.
+
 ## Backend certificates
 
 In split mode add the following variables to the encrypted Ansible settings. Use a separate server certificate with backend_name in the DNS subject alternative names. The CA file must validate its chain. Keep the public frontend certificate and key separate. Never disable verification.

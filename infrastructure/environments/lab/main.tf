@@ -33,7 +33,7 @@ variable "budget" {
   default = { ram = 12288, disk = 180 }
 }
 variable "machines" {
-  type = map(object({ id = number, cpu = number, limit = number, ram = number, disk = number, address = optional(string, "dhcp"), gateway = optional(string), bridge = optional(string), vlan = optional(number), trusted = optional(bool, false) }))
+  type = map(object({ id = number, cpu = number, limit = number, ram = number, disk = number, address = optional(string, "dhcp"), gateway = optional(string), expected_cidr = optional(string), bridge = optional(string), vlan = optional(number), trusted = optional(bool, false) }))
   default = {
     devops = { id = 100, cpu = 2, limit = 2, ram = 4096, disk = 80 }
     runner = { id = 101, cpu = 4, limit = 3, ram = 8192, disk = 100 }
@@ -54,6 +54,14 @@ provider "proxmox" {
 }
 resource "terraform_data" "guard" {
   lifecycle {
+    precondition {
+      condition = alltrue([for m in var.machines : (
+        (m.vlan == null ? true : try(m.vlan >= 1 && m.vlan <= 4094 && floor(m.vlan) == m.vlan, false)) &&
+        (m.expected_cidr == null || can(cidrnetmask(m.expected_cidr))) &&
+        (m.address == "dhcp" ? m.gateway == null : can(cidrnetmask(m.address)) && can(cidrnetmask("${m.gateway}/32")))
+      )])
+      error_message = "Use VLAN IDs 1–4094, IPv4 subnets and either DHCP without a gateway or a static IPv4 CIDR with an IPv4 gateway."
+    }
     precondition {
       condition = !local.split_web || try(
         can(cidrnetmask(var.machines.frontend.address)) &&

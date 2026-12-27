@@ -21,7 +21,7 @@ make ENV=production init validate
 
 ## Provisioning
 
-First meet the network, storage and identity prerequisites in [operations](docs/operations.md). Use a dedicated checkout per environment. Set ENV=production on every command for a separate state and inventory. The two example topologies use the same IDs. Change IDs before sharing a cluster.
+First meet the network, storage and identity prerequisites in [operations](docs/operations.md). Use a dedicated checkout per environment. Set ENV=production on every command for a separate state and inventory. Check VM IDs and available capacity before using any example. See the [two-network lab](docs/networks.md#two-network-lab) for untagged DHCP and VLAN 410.
 
 ```sh
 umask 077

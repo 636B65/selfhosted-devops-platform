@@ -18,3 +18,4 @@ dist/
 .venv/
 backend.tf
 ansible/inventories/*.json
+ansible/inventories/*.json.*

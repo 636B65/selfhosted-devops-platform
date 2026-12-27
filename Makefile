@@ -2,7 +2,7 @@ ENV ?= lab
 ROOT = infrastructure/environments/$(ENV)
 TF = tofu -chdir=$(ROOT)
 AP = cd ansible && ansible-playbook -i inventories/$(ENV).json -e @inventories/vault-$(ENV).yml
-.PHONY: init validate plan apply configure deploy test backup restore verify upgrade
+.PHONY: repositories init validate plan apply configure deploy test backup restore verify upgrade
 init:
 	$(TF) init
 validate:
@@ -18,7 +18,11 @@ plan:
 	$(TF) plan
 apply:
 	$(TF) apply
-	umask 077 && $(TF) output -json inventory > ansible/inventories/$(ENV).json
+	@set -eu; umask 077; \
+	target=ansible/inventories/$(ENV).json; \
+	tmp=$$(mktemp "$$target.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	$(TF) output -json inventory > "$$tmp"; \
+	mv "$$tmp" "$$target"
 configure deploy upgrade repositories:
 	$(AP) playbooks/$@.yml
 backup restore verify:

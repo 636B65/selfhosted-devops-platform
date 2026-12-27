@@ -1,5 +1,5 @@
 mock_provider "proxmox" {
-  mock_resource "proxmox_virtual_environment_vm" { defaults = { ipv4_addresses = [["127.0.0.1"], ["192.0.2.3"]] } }
+  mock_resource "proxmox_virtual_environment_vm" { defaults = { ipv4_addresses = [["127.0.0.1"], ["198.51.100.35"], ["192.0.2.24"]] } }
   mock_resource "proxmox_download_file" { defaults = { id = "local:iso/u.img" } }
   mock_resource "proxmox_virtual_environment_file" { defaults = { id = "local:snippets/a.yaml" } }
 }
@@ -52,6 +52,28 @@ run "reject_dynamic_backend" {
     machines = {
       frontend = { id = 102, cpu = 1, limit = 1, ram = 1024, disk = 12 }
       devops   = { id = 100, cpu = 2, limit = 2, ram = 4096, disk = 80 }
+    }
+  }
+  expect_failures = [terraform_data.guard]
+}
+run "mixed_lab" {
+  command = apply
+  variables {
+    machines = {
+      devops = { id = 801, cpu = 2, limit = 2, ram = 4096, disk = 40, expected_cidr = "192.0.2.0/24" }
+      runner = { id = 802, cpu = 2, limit = 2, ram = 4096, disk = 40, vlan = 410, address = "203.0.113.42/24", gateway = "203.0.113.1", expected_cidr = "203.0.113.0/24" }
+    }
+  }
+  assert {
+    condition     = output.inventory.all.vars.forge_address == "192.0.2.24" && output.inventory.all.children.runners.hosts.runner.ansible_host == "203.0.113.42"
+    error_message = "Inventory must select the lease on the expected subnet and retain the tagged runner's address."
+  }
+}
+run "invalid_vlan" {
+  command = plan
+  variables {
+    machines = {
+      devops = { id = 801, cpu = 2, limit = 2, ram = 4096, disk = 40, vlan = 4095 }
     }
   }
   expect_failures = [terraform_data.guard]

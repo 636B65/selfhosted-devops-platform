@@ -23,7 +23,7 @@ Use Bash, Git, Make, OpenSSH, OpenSSL, Python 3.12 with venv and [OpenTofu](http
 
 ```bash
 umask 077
-git clone -b feature/platform https://github.com/636B65/selfhosted-devops-platform.git
+git clone -b v0.1.0 https://github.com/636B65/selfhosted-devops-platform.git
 cd selfhosted-devops-platform
 python3 -m venv .venv
 source .venv/bin/activate
